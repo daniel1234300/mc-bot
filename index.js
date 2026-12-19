@@ -11,7 +11,7 @@ const CONFIG = {
   host: 'inv1ssmp.play.hosting',
   username: 'KeepAliveBot',
   password: 'BotPassword123', // придумай пароль для бота (без пробелов)
-  version: '1.19.4',
+  version: '1.21.5',
   reconnectDelay: 20000
 };
 
