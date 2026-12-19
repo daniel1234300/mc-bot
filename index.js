@@ -1,17 +1,17 @@
 const express = require('express');
-const mineflayer = require('mineflayer');
-
 const app = express();
 app.get('/', (req, res) => res.send('Bot is alive'));
 app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Веб-сервер запущен');
 });
 
+const mineflayer = require('mineflayer');
+
 const CONFIG = {
   host: 'inv1ssmp.play.hosting',
   username: 'KeepAliveBot',
-  password: 'BotPassword123', // придумай пароль для бота (без пробелов)
-  version: '1.21.5',
+  password: 'BotPassword123',
+  version: '1.21.4',
   reconnectDelay: 20000
 };
 
@@ -27,18 +27,10 @@ function startBot() {
     });
 
     bot.on('spawn', () => {
-      console.log('Бот зашел на сервер, пробую войти в OpenLogin...');
+      console.log('Бот зашел на сервер!');
+      setTimeout(() => bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`), 2500);
+      setTimeout(() => bot.chat(`/login ${CONFIG.password}`), 4500);
 
-      // Если бот зашел впервые — зарегистрируется, если уже есть — залогинится
-      setTimeout(() => {
-        bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`);
-      }, 2500);
-
-      setTimeout(() => {
-        bot.chat(`/login ${CONFIG.password}`);
-      }, 4500);
-
-      // Безопасный анти-АФК (взмах рукой вместо прыжка, чтобы не ругался PacketEvents/Grim)
       antiAfk = setInterval(() => {
         bot.swingArm();
       }, 25000);
