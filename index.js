@@ -10,6 +10,7 @@ app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
 const CONFIG = {
   host: 'inv1ssmp.play.hosting',
   username: 'KeepAliveBot',
+  password: 'BotPassword123', // придумай пароль для бота (без пробелов)
   version: '1.20.4',
   reconnectDelay: 20000
 };
@@ -26,13 +27,20 @@ function startBot() {
     });
 
     bot.on('spawn', () => {
-      console.log('Бот успешно зашел на сервер!');
-      // Если стоит AuthMe, убери // перед строкой ниже и впиши пароль:
-      // setTimeout(() => bot.chat('/login твой_пароль'), 3000);
+      console.log('Бот зашел на сервер, пробую войти в OpenLogin...');
 
+      // Если бот зашел впервые — зарегистрируется, если уже есть — залогинится
+      setTimeout(() => {
+        bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`);
+      }, 2500);
+
+      setTimeout(() => {
+        bot.chat(`/login ${CONFIG.password}`);
+      }, 4500);
+
+      // Безопасный анти-АФК (взмах рукой вместо прыжка, чтобы не ругался PacketEvents/Grim)
       antiAfk = setInterval(() => {
-        bot.setControlState('jump', true);
-        setTimeout(() => bot.setControlState('jump', false), 500);
+        bot.swingArm();
       }, 25000);
     });
 
