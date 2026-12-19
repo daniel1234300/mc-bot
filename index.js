@@ -10,7 +10,7 @@ app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
 const CONFIG = {
   host: 'inv1ssmp.play.hosting',
   username: 'KeepAliveBot',
-  version: '1.21.4',
+  version: '1.20.4',
   reconnectDelay: 20000
 };
 
