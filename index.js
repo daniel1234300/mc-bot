@@ -5,43 +5,61 @@ app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Веб-сервер запущен');
 });
 
-const mineflayer = require('mineflayer');
+const bedrock = require('bedrock-protocol');
 
 const CONFIG = {
   host: 'inv1ssmp.play.hosting',
+  port: 19132, // <-- ВПИШИ СЮДА ПОРТ ИЗ Geyser-Spigot/config.yml
   username: 'KeepAliveBot',
   password: 'BotPassword123',
-  version: '1.21.4',
   reconnectDelay: 20000
 };
 
-let antiAfk = null;
-
 function startBot() {
-  console.log('Подключаюсь к', CONFIG.host);
+  console.log('Подключаюсь через Geyser (Bedrock) к', CONFIG.host);
   try {
-    const bot = mineflayer.createBot({
+    const client = bedrock.createClient({
       host: CONFIG.host,
+      port: CONFIG.port,
       username: CONFIG.username,
-      version: CONFIG.version
+      offline: true // для пиратских серверов / Floodgate
     });
 
-    bot.on('spawn', () => {
-      console.log('Бот зашел на сервер!');
-      setTimeout(() => bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`), 2500);
-      setTimeout(() => bot.chat(`/login ${CONFIG.password}`), 4500);
+    client.on('spawn', () => {
+      console.log('Бот успешно зашел на сервер через Bedrock!');
+      setTimeout(() => {
+        client.queue('text', {
+          type: 'chat',
+          needs_translation: false,
+          source_name: CONFIG.username,
+          xuid: '',
+          platform_chat_id: '',
+          message: `/register ${CONFIG.password} ${CONFIG.password}`
+        });
+      }, 2500);
 
-      antiAfk = setInterval(() => {
-        bot.swingArm();
-      }, 25000);
+      setTimeout(() => {
+        client.queue('text', {
+          type: 'chat',
+          needs_translation: false,
+          source_name: CONFIG.username,
+          xuid: '',
+          platform_chat_id: '',
+          message: `/login ${CONFIG.password}`
+        });
+      }, 4500);
     });
 
-    bot.on('kicked', (reason) => console.log('Кикнут:', reason));
-    bot.on('error', (err) => console.log('Ошибка:', err.message));
+    client.on('disconnect', (packet) => {
+      console.log('Отключен сервером:', packet.message);
+    });
 
-    bot.on('end', () => {
-      if (antiAfk) clearInterval(antiAfk);
-      console.log('Отключен. Перезаход через 20 сек...');
+    client.on('error', (err) => {
+      console.log('Ошибка:', err.message);
+    });
+
+    client.on('close', () => {
+      console.log('Соединение закрыто. Перезаход через 20 сек...');
       setTimeout(startBot, CONFIG.reconnectDelay);
     });
   } catch (err) {
