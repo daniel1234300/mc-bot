@@ -1,7 +1,8 @@
 const express = require('express');
 const app = express();
 
-app.get('/', (req, res) => res.send('Bot is alive'));
+let botStatus = 'Запуск...';
+app.get('/', (req, res) => res.send(`Bot status: ${botStatus}`));
 app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Веб-сервер запущен');
 });
@@ -16,43 +17,85 @@ const CONFIG = {
   reconnectDelay: 20000
 };
 
+let bot = null;
 let antiAfk = null;
+let reconnectTimer = null;
+
+// Защита от падения всего Node.js при редких сетевых ошибках
+process.on('uncaughtException', (err) => {
+  console.log('Глобальная ошибка:', err.message);
+  scheduleReconnect();
+});
+
+function scheduleReconnect() {
+  if (antiAfk) {
+    clearInterval(antiAfk);
+    antiAfk = null;
+  }
+  if (reconnectTimer) return; // не дублируем таймер
+
+  botStatus = 'Ожидает перезахода...';
+  console.log(`Перезаход через ${CONFIG.reconnectDelay / 1000} сек...`);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    startBot();
+  }, CONFIG.reconnectDelay);
+}
 
 function startBot() {
+  if (bot) {
+    try { bot.removeAllListeners(); bot.end(); } catch (e) {}
+    bot = null;
+  }
+
+  botStatus = 'Подключается...';
   console.log('Подключаюсь к', CONFIG.host);
+
   try {
-    const bot = mineflayer.createBot({
+    bot = mineflayer.createBot({
       host: CONFIG.host,
       username: CONFIG.username,
       version: CONFIG.version
     });
 
     bot.on('spawn', () => {
+      botStatus = 'В сети на сервере!';
       console.log('Бот успешно зашел на сервер!');
-      
-      // Регистрация и вход для OpeNLogin
-      setTimeout(() => bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`), 2500);
-      setTimeout(() => bot.chat(`/login ${CONFIG.password}`), 4500);
 
-      // Анти-АФК: прыжок и поворот головы каждые 25 секунд
+      setTimeout(() => {
+        if (bot) bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`);
+      }, 2500);
+      setTimeout(() => {
+        if (bot) bot.chat(`/login ${CONFIG.password}`);
+      }, 4500);
+
       antiAfk = setInterval(() => {
+        if (!bot) return;
         bot.setControlState('jump', true);
-        setTimeout(() => bot.setControlState('jump', false), 500);
+        setTimeout(() => {
+          if (bot) bot.setControlState('jump', false);
+        }, 500);
         bot.look(Math.random() * Math.PI * 2, 0);
       }, 25000);
     });
 
-    bot.on('kicked', (reason) => console.log('Кикнут:', reason));
-    bot.on('error', (err) => console.log('Ошибка:', err.message));
+    bot.on('kicked', (reason) => {
+      console.log('Кикнут сервером:', reason);
+      scheduleReconnect();
+    });
+
+    bot.on('error', (err) => {
+      console.log('Ошибка соединения:', err.message);
+      scheduleReconnect();
+    });
 
     bot.on('end', () => {
-      if (antiAfk) clearInterval(antiAfk);
-      console.log('Отключен. Перезаход через 20 сек...');
-      setTimeout(startBot, CONFIG.reconnectDelay);
+      console.log('Соединение закрыто.');
+      scheduleReconnect();
     });
   } catch (err) {
     console.log('Ошибка запуска:', err.message);
-    setTimeout(startBot, CONFIG.reconnectDelay);
+    scheduleReconnect();
   }
 }
 
