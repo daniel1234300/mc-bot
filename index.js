@@ -34,9 +34,11 @@ function startBot() {
       setTimeout(() => bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`), 2500);
       setTimeout(() => bot.chat(`/login ${CONFIG.password}`), 4500);
 
-      // Анти-АФК взмахом руки каждые 25 секунд
+      // Анти-АФК: прыжок и поворот головы каждые 25 секунд
       antiAfk = setInterval(() => {
-        bot.swingArm();
+        bot.setControlState('jump', true);
+        setTimeout(() => bot.setControlState('jump', false), 500);
+        bot.look(Math.random() * Math.PI * 2, 0);
       }, 25000);
     });
 
