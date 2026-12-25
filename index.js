@@ -10,7 +10,7 @@ app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
 });
 
 const CONFIG = {
-  host: 'inv1ssmp.play.hosting',
+  host: 'inv1sworld.mcsh.gg',
   username: 'KeepAliveBot',
   password: 'BotPassword123',
   version: '1.21.4',
