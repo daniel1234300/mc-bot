@@ -76,20 +76,43 @@ function startBot() {
       connectTimeout: 15000
     });
 
+    // Логируем сообщения чата в консоль
+    bot.on('messagestr', (message) => {
+      const msg = message.trim();
+      if (msg) console.log('[CHAT]', msg);
+    });
+
     bot.once('spawn', () => {
       isConnecting = false;
       isConnected = true;
       botStatus = 'В сети на сервере!';
       console.log('[OK] Бот успешно зашел на сервер!');
 
+      // 1. Сначала отправляем .bind (через 2 сек после спавна)
       setTimeout(() => {
-        if (bot && isConnected) bot.chat(`/register ${CONFIG.password} ${CONFIG.password}`);
-      }, 2500);
+        if (bot && isConnected) {
+          console.log('[AUTH] Отправляю .bind');
+          bot.chat('.bind');
+        }
+      }, 2000);
 
+      // 2. Затем отправляем /register с одним паролем (через 4.5 сек)
       setTimeout(() => {
-        if (bot && isConnected) bot.chat(`/login ${CONFIG.password}`);
+        if (bot && isConnected) {
+          console.log('[AUTH] Отправляю /register');
+          bot.chat(`/register ${CONFIG.password}`);
+        }
       }, 4500);
 
+      // 3. На случай если бот уже зарегистрирован — /login (через 6.5 сек)
+      setTimeout(() => {
+        if (bot && isConnected) {
+          console.log('[AUTH] Отправляю /login');
+          bot.chat(`/login ${CONFIG.password}`);
+        }
+      }, 6500);
+
+      // Анти-АФК прыжок и поворот каждые 25 сек
       antiAfk = setInterval(() => {
         if (!bot || !isConnected) return;
         bot.setControlState('jump', true);
