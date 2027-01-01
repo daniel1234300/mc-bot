@@ -10,10 +10,10 @@ app.listen(process.env.PORT || 3000, '0.0.0.0', () => {
 });
 
 const CONFIG = {
-  host: 'inv1sworld.mcsh.gg',
+  host: 'CsealC.aternos.me',
   username: 'KeepAliveBot',
   password: 'BotPassword123',
-  version: '1.21.4',
+  version: '1.21.11',
   reconnectDelay: 20000 // пауза 20 сек перед перезаходом
 };
 
