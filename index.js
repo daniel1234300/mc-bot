@@ -23,7 +23,9 @@ let isConnecting = false;
 let antiAfk = null;
 let reconnectTimer = null;
 
-// Перехват любых критических ошибок, чтобы процесс не умирал
+// Флаг, чтобы .bind и /register сработали только один раз за всё время работы скрипта
+let isRegistered = false;
+
 process.on('uncaughtException', (err) => {
   console.log('[FATAL]', err.message);
   resetAndReconnect();
@@ -51,7 +53,7 @@ function resetAndReconnect() {
     bot = null;
   }
 
-  if (reconnectTimer) return; // таймер уже запущен
+  if (reconnectTimer) return;
 
   botStatus = 'Ожидает перезахода (20 сек)...';
   console.log(`[RECONNECT] Повторный вход через ${CONFIG.reconnectDelay / 1000} сек...`);
@@ -76,10 +78,41 @@ function startBot() {
       connectTimeout: 15000
     });
 
-    // Логируем сообщения чата в консоль
+    // Отслеживаем сообщения от сервера для одноразовой проверки и входа
     bot.on('messagestr', (message) => {
       const msg = message.trim();
-      if (msg) console.log('[CHAT]', msg);
+      if (!msg) return;
+      console.log('[CHAT]', msg);
+
+      const lower = msg.toLowerCase();
+
+      // Если сервер просит .bind или регистрацию (сработает только 1 раз)
+      if (!isRegistered && (lower.includes('.bind') || lower.includes('/register') || lower.includes('/reg'))) {
+        isRegistered = true;
+
+        setTimeout(() => {
+          if (bot && isConnected) {
+            console.log('[AUTH] Одноразовая отправка: .bind');
+            bot.chat('.bind');
+          }
+        }, 1500);
+
+        setTimeout(() => {
+          if (bot && isConnected) {
+            console.log('[AUTH] Одноразовая отправка: /register');
+            bot.chat(`/register ${CONFIG.password}`);
+          }
+        }, 3500);
+      }
+      // Если аккаунт уже зарегистрирован и сервер просит /login
+      else if (lower.includes('/login') || lower.includes('/l ')) {
+        setTimeout(() => {
+          if (bot && isConnected) {
+            console.log('[AUTH] Отправляю /login');
+            bot.chat(`/login ${CONFIG.password}`);
+          }
+        }, 1500);
+      }
     });
 
     bot.once('spawn', () => {
@@ -88,39 +121,15 @@ function startBot() {
       botStatus = 'В сети на сервере!';
       console.log('[OK] Бот успешно зашел на сервер!');
 
-      // 1. Сначала отправляем .bind (через 2 сек после спавна)
-      setTimeout(() => {
-        if (bot && isConnected) {
-          console.log('[AUTH] Отправляю .bind');
-          bot.chat('.bind');
-        }
-      }, 2000);
-
-      // 2. Затем отправляем /register с одним паролем (через 4.5 сек)
-      setTimeout(() => {
-        if (bot && isConnected) {
-          console.log('[AUTH] Отправляю /register');
-          bot.chat(`/register ${CONFIG.password}`);
-        }
-      }, 4500);
-
-      // 3. На случай если бот уже зарегистрирован — /login (через 6.5 сек)
-      setTimeout(() => {
-        if (bot && isConnected) {
-          console.log('[AUTH] Отправляю /login');
-          bot.chat(`/login ${CONFIG.password}`);
-        }
-      }, 6500);
-
-      // Анти-АФК прыжок и поворот каждые 25 сек
+      // Анти-АФК: прыжок и поворот каждые 5 секунд (5000 мс)
       antiAfk = setInterval(() => {
         if (!bot || !isConnected) return;
         bot.setControlState('jump', true);
         setTimeout(() => {
           if (bot && isConnected) bot.setControlState('jump', false);
-        }, 500);
+        }, 400);
         bot.look(Math.random() * Math.PI * 2, 0);
-      }, 25000);
+      }, 5000);
     });
 
     bot.on('kicked', (reason) => {
@@ -143,7 +152,6 @@ function startBot() {
   }
 }
 
-// Страховочный сторож: раз в 30 сек проверяет, не завис ли бот вне сети
 setInterval(() => {
   if (!isConnected && !isConnecting && !reconnectTimer) {
     console.log('[WATCHDOG] Бот не в сети, принудительный запуск...');
